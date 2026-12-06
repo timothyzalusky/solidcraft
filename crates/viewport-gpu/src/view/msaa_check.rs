@@ -107,6 +107,7 @@ impl Renderer {
             pv_key: 4,
             pv_slot: slot(None),
             pv_hide: false,
+            plugin: None,
             preview_bounds: None,
             view_proj: [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], [0.0, 0.0, 0.5, 1.0]],
             turned_depth: None,

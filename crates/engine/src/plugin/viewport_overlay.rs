@@ -6,7 +6,9 @@
 //! enforced across all layers owned by one plugin.
 
 use super::*;
-use craft_plugin::viewport::{BudgetUsage, Layer, MAX_LAYERS_PER_PLUGIN, Timeline, validate_id};
+#[cfg(test)]
+use craft_plugin::viewport::BudgetUsage;
+use craft_plugin::viewport::{Layer, MAX_LAYERS_PER_PLUGIN, Timeline, validate_id};
 
 fn caller_id(session: &Session) -> craft_plugin::Result<String> {
     session
@@ -92,6 +94,7 @@ pub(super) fn set_timeline(session: Option<&mut Session>, timeline: Option<&Time
 }
 
 /// Compute aggregate budget usage for all layers currently retained by `plugin`.
+#[cfg(test)]
 pub fn plugin_budget_usage(state: &AppState, plugin: &str) -> BudgetUsage {
     let Some(layers) = state.viewport_layers.get(plugin) else {
         return BudgetUsage::default();

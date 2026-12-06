@@ -722,6 +722,7 @@ fn frame_with_slot(
         pv_key: 0,
         pv_slot: empty(),
         pv_hide: false,
+        plugin: None,
         preview_bounds: None,
         view_proj: cam.view_proj(f64::from(width) / f64::from(height.max(1)), scene.radius.max(1.0)).to_f32(),
         turned_depth: None,

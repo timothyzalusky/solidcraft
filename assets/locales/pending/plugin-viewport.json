@@ -1,0 +1,51 @@
+{
+  "en": {
+    "plugin_viewport.pause": "Pause",
+    "plugin_viewport.thread_boost": "Boost",
+    "plugin_viewport.thread_boost_tip": "Visually thicken fine threads so they stay easy to see when zoomed out",
+    "plugin_viewport.layers_tip": "Show or hide this plugin overlay layer",
+    "plugin_viewport.jump_marker": "Jump to {label} ({time})"
+  },
+  "ar": {
+    "plugin_viewport.pause": "إيقاف مؤقت",
+    "plugin_viewport.thread_boost": "تعزيز",
+    "plugin_viewport.thread_boost_tip": "تضخيم الخيوط الدقيقة بصرياً لتبقى واضحة عند التصغير",
+    "plugin_viewport.layers_tip": "إظهار أو إخفاء طبقة تراكب الإضافة هذه",
+    "plugin_viewport.jump_marker": "الانتقال إلى {label} ({time})"
+  },
+  "de": {
+    "plugin_viewport.pause": "Pause",
+    "plugin_viewport.thread_boost": "Verstärken",
+    "plugin_viewport.thread_boost_tip": "Feine Fäden optisch verdicken, damit sie beim Herauszoomen sichtbar bleiben",
+    "plugin_viewport.layers_tip": "Diese Plugin-Overlay-Ebene ein- oder ausblenden",
+    "plugin_viewport.jump_marker": "Zu {label} springen ({time})"
+  },
+  "he": {
+    "plugin_viewport.pause": "השהה",
+    "plugin_viewport.thread_boost": "הדגשה",
+    "plugin_viewport.thread_boost_tip": "עיבוי חזותי של חוטים דקים כדי שיישארו ברורים בזום רחוק",
+    "plugin_viewport.layers_tip": "הצג או הסתר שכבת תוסף זו",
+    "plugin_viewport.jump_marker": "קפוץ אל {label} ({time})"
+  },
+  "ja": {
+    "plugin_viewport.pause": "一時停止",
+    "plugin_viewport.thread_boost": "太さ強調",
+    "plugin_viewport.thread_boost_tip": "ズームアウト時にも細い糸が見やすいように視覚的に太くします",
+    "plugin_viewport.layers_tip": "このプラグインオーバーレイレイヤーを表示または非表示にします",
+    "plugin_viewport.jump_marker": "{label} へ移動 ({time})"
+  },
+  "vi": {
+    "plugin_viewport.pause": "Tạm dừng",
+    "plugin_viewport.thread_boost": "Tăng độ dày",
+    "plugin_viewport.thread_boost_tip": "Làm dày sợi mảnh trực quan để dễ thấy khi thu nhỏ",
+    "plugin_viewport.layers_tip": "Hiện hoặc ẩn lớp phủ plugin này",
+    "plugin_viewport.jump_marker": "Chuyển đến {label} ({time})"
+  },
+  "zh": {
+    "plugin_viewport.pause": "暂停",
+    "plugin_viewport.thread_boost": "细线加粗",
+    "plugin_viewport.thread_boost_tip": "在缩小时视觉加粗细丝以保持清晰可见",
+    "plugin_viewport.layers_tip": "显示或隐藏此插件叠加层",
+    "plugin_viewport.jump_marker": "跳转到 {label} ({time})"
+  }
+}

@@ -1634,6 +1634,8 @@ pub struct Frame {
     pub pv_slot: SceneSlot,
     /// Preview reselect: skip drawing the preview while Primary rolls it back.
     pub pv_hide: bool,
+    /// Native plugin viewport overlay scene (`viewport@0.1`), updated independently of the static CAD model.
+    pub plugin: Option<(u64, SceneSlot)>,
     /// World bounds of the active preview. Ground effects update their small receiver without
     /// changing the model scene's key or re-uploading model geometry/colours.
     pub preview_bounds: Option<solidcraft_viewport::vec::Bounds>,
@@ -3587,6 +3589,8 @@ pub struct Renderer {
     product: Batches,
     empty: Batches,
     preview: Batches,
+    plugin: Batches,
+    plugin_on: bool,
     image: wgpu::RenderPipeline,
     image_bgl: wgpu::BindGroupLayout,
     sampler: wgpu::Sampler,
@@ -4873,6 +4877,8 @@ impl Renderer {
                 product: Batches::default(),
                 empty: Batches::default(),
                 preview: Batches::default(),
+                plugin: Batches::default(),
+                plugin_on: false,
             }
         })
     }
@@ -5271,6 +5277,7 @@ pub fn frame_key(cb: &Frame) -> u64 {
     cb.hl_key.hash(&mut h);
     cb.pv_key.hash(&mut h);
     cb.pv_hide.hash(&mut h);
+    cb.plugin.as_ref().map(|(key, _)| *key).hash(&mut h);
     cb.view_proj.iter().flatten().for_each(|v| v.to_bits().hash(&mut h));
     cb.turned_depth.iter().flatten().for_each(|v| v.to_bits().hash(&mut h));
     cb.back.map(f32::to_bits).hash(&mut h);
@@ -5545,6 +5552,17 @@ impl Renderer {
         ));
 
         uploads.push(res.preview.take(device, queue, &res.uniform, &res.uniform_bgl, cb.pv_key, &cb.pv_slot, None, oit));
+        match &cb.plugin {
+            Some((key, slot)) if *key != 0 => {
+                uploads.push(res.plugin.take(device, queue, &res.uniform, &res.uniform_bgl, *key, slot, None, oit));
+                res.plugin_on = true;
+            }
+            _ if res.plugin_on => {
+                res.plugin = Batches::default();
+                res.plugin_on = false;
+            }
+            _ => {}
+        }
         // A refused scene leaves the previous picture; a capture must not pass it off as the new one.
         res.refused_upload = uploads.into_iter().find_map(Result::err);
         // See-through surfaces are drawn without sorting where the device can (order-independent
@@ -5827,6 +5845,7 @@ impl Renderer {
         // The dragged bodies ([`MovingLayer`]): drawn after the model's part of each step, with
         // their own palette and uniform. The model's bind is set again after them.
         let moving = (res.pic.moving_on && !cb.product).then_some(&res.pic.moving);
+        let pl = (res.plugin_on && !cb.product).then_some(&res.plugin);
         let in_moving = |pass: &mut wgpu::RenderPass<'static>, draw: &dyn Fn(&mut wgpu::RenderPass<'static>, &Batches)| {
             if let Some(mv) = moving {
                 pass.set_bind_group(0, scene_bind(mv, &res.moving_bind), &[]);
@@ -5837,7 +5856,7 @@ impl Renderer {
         if phase == Phase::AfterSeeThrough {
             pass.set_bind_group(1, &res.access_bind, &[]);
             pass.set_bind_group(2, &res.ao.maps.bind, &[]);
-            Self::draw_over(res, pass, sk, h, pv, m, moving, &tris, &lines);
+            Self::draw_over(res, pass, sk, h, pv, m, moving, pl, &tris, &lines);
             return;
         }
         pass.set_bind_group(0, scene_bind(m, &res.bind), &[]);
@@ -5995,6 +6014,11 @@ impl Renderer {
                 tris(pass, tri, &pv.open_tris);
             }
         }
+        if let Some(pl) = pl {
+            pass.set_bind_group(0, scene_bind(pl, &res.bind), &[]);
+            tris(pass, &res.tri_whole[0], &pl.tris);
+            tris(pass, &res.tri_whole[0], &pl.open_tris);
+        }
         pass.set_bind_group(0, scene_bind(m, &res.bind), &[]);
         tris(pass, &res.pbr, &m.pbr);
         if !cb.product {
@@ -6111,6 +6135,10 @@ impl Renderer {
         lines(pass, &res.guide_line, &h.guide_lines);
         pass.set_bind_group(0, scene_bind(pv, &res.bind), &[]);
         lines(pass, &res.line, &pv.lines);
+        if let Some(pl) = pl {
+            pass.set_bind_group(0, scene_bind(pl, &res.bind), &[]);
+            lines(pass, &res.line, &pl.lines);
+        }
         pass.set_bind_group(0, scene_bind(m, &res.bind), &[]);
         if !cb.product && cb.ao_radius > 0.0 {
             tris(pass, &res.ground_ao, &m.ground_ao);
@@ -6195,7 +6223,7 @@ impl Renderer {
         tris(pass, &res.faded, &m.trans);
         block_class(pass, &res.faded, TriClass::Faded);
         see_through(pass, InstanceLook::Faded, &res.trans_instanced, m);
-        Self::draw_over(res, pass, sk, h, pv, m, moving, &tris, &lines);
+        Self::draw_over(res, pass, sk, h, pv, m, moving, pl, &tris, &lines);
     }
 
     /// What is drawn over the model's see-through surfaces.
@@ -6208,6 +6236,7 @@ impl Renderer {
         pv: &Batches,
         m: &Batches,
         moving: Option<&Batches>,
+        pl: Option<&Batches>,
         tris: &dyn Fn(&mut wgpu::RenderPass<'static>, &wgpu::RenderPipeline, &Option<Batch>),
         lines: &dyn Fn(&mut wgpu::RenderPass<'static>, &wgpu::RenderPipeline, &Option<Batch>),
     ) {
@@ -6229,6 +6258,12 @@ impl Renderer {
         lines(pass, &res.overlay, &sk.overlays);
         pass.set_bind_group(0, scene_bind(h, &res.bind), &[]);
         lines(pass, &res.overlay, &h.overlays);
+        if let Some(pl) = pl {
+            pass.set_bind_group(0, scene_bind(pl, &res.bind), &[]);
+            tris(pass, &res.trans, &pl.trans);
+            tris(pass, &res.xray, &pl.xray);
+            lines(pass, &res.overlay, &pl.overlays);
+        }
         // A picked profile or face x-rayed through the bodies covering it is not drawn over the
         // preview grown from it: the preview's faces again where they are nearest, then its edges.
         if h.xray.is_some() && (pv.tris.is_some() || pv.open_tris.is_some()) {
@@ -7579,6 +7614,7 @@ mod tests {
             pv_key: 4,
             pv_slot: slot(),
             pv_hide: false,
+            plugin: None,
             preview_bounds: None,
             view_proj: [[0.0; 4]; 4],
             turned_depth: None,
@@ -8429,6 +8465,7 @@ mod glass_tests {
             pv_key: if preview.is_some() { 4 } else { 0 },
             pv_slot: Arc::new(Mutex::new(preview)),
             pv_hide: false,
+            plugin: None,
             preview_bounds: None,
             view_proj: [[0.1, 0.0, 0.0, 0.0], [0.0, 0.1, 0.0, 0.0], [0.0, 0.0, -0.01, 0.0], [0.0, 0.0, 0.5, 1.0]],
             turned_depth: None,
@@ -8640,6 +8677,7 @@ mod glass_tests {
             pv_key: 0,
             pv_slot: none(),
             pv_hide: false,
+            plugin: None,
             preview_bounds: None,
             view_proj: [[0.1, 0.0, 0.0, 0.0], [0.0, 0.1, 0.0, 0.0], [0.0, 0.0, -0.01, 0.0], [0.0, 0.0, 0.5, 1.0]],
             turned_depth: None,

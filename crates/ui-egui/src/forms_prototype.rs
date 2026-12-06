@@ -1443,6 +1443,7 @@ fn viewport_frame(app: &SolveApp, proj: &Proj, ppp: f32, key: u64) -> Frame {
         pv_key: empty_key,
         pv_slot: preview,
         pv_hide: false,
+        plugin: None,
         preview_bounds: None,
         view_proj: proj.vp.to_f32(),
         turned_depth: Some(proj.vp.turned_depth_f32()),

@@ -942,6 +942,7 @@ fn offscreen_layers(
         pv_key: u64::from(preview.is_some()),
         pv_slot: Arc::new(Mutex::new(preview)),
         pv_hide: false,
+        plugin: None,
         preview_bounds: None,
         view_proj,
         turned_depth: None,

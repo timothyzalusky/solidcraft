@@ -111,6 +111,8 @@ pub(crate) struct ViewScenes {
     scene_world: Option<drag_layer::SceneWorld>,
     moving_slot: SceneSlot,
     moving_key: u64,
+    plugin_slot: SceneSlot,
+    plugin_key: u64,
     body_tris: std::sync::Mutex<std::collections::HashMap<String, crate::gpu::BlockTris>>,
     body_lines: std::sync::Mutex<std::collections::HashMap<String, (u64, std::ops::Range<u32>)>>,
     edge_placements:
@@ -174,6 +176,8 @@ impl ViewScenes {
         std::mem::swap(&mut self.scene_world, &mut vp.scene_world);
         std::mem::swap(&mut self.moving_slot, &mut vp.moving_slot);
         std::mem::swap(&mut self.moving_key, &mut vp.moving_key);
+        std::mem::swap(&mut self.plugin_slot, &mut vp.plugin_slot);
+        std::mem::swap(&mut self.plugin_key, &mut vp.plugin_key);
         std::mem::swap(&mut self.body_tris, &mut vp.body_tris);
         std::mem::swap(&mut self.body_lines, &mut vp.body_lines);
         std::mem::swap(&mut self.edge_placements, &mut vp.edge_placements);
@@ -401,6 +405,8 @@ pub struct ViewportState {
     scene_world: Option<drag_layer::SceneWorld>,
     moving_slot: SceneSlot,
     moving_key: u64,
+    plugin_slot: SceneSlot,
+    plugin_key: u64,
     /// Each shown body the model builds on the CPU: the block of the model scene that holds its
     /// triangles, and the body's index and vertex ranges in it (for whole-body highlights).
     body_tris: std::sync::Mutex<std::collections::HashMap<String, crate::gpu::BlockTris>>,
@@ -10817,6 +10823,11 @@ fn show_view(app: &mut SolveApp, ui: &mut egui::Ui) {
         let (clip, clip_hatch) = section_clip(app);
         let mut images = crate::ref_images::gpu_images(app);
         images.extend(crate::plugin_screens::gpu_images(app));
+        let plugin_slot = app.viewport.plugin_slot.clone();
+        let mut plugin_key = app.viewport.plugin_key;
+        let plugin = crate::plugin_viewport::prepare_scene(app, &plugin_slot, &mut plugin_key);
+        app.viewport.plugin_key = plugin_key;
+        crate::plugin_viewport::update_motion_sync(app);
         let frame = Frame {
             selection_all: app.session.all_bodies_selected(),
             hover_body: app.viewport.hover_body.clone(),
@@ -10836,6 +10847,7 @@ fn show_view(app: &mut SolveApp, ui: &mut egui::Ui) {
             pv_key: app.preview.key,
             pv_slot: app.preview.slot.clone(),
             pv_hide: app.preview.rolled_back,
+            plugin,
             preview_bounds: (app.preview.active && !app.preview.rolled_back).then_some(solidcraft_engine::render::view_bounds(&app.preview.bounds)),
             clip,
             clip_hatch,
@@ -10873,7 +10885,10 @@ fn show_view(app: &mut SolveApp, ui: &mut egui::Ui) {
             }),
             sky: sky_uniform(crate::safe_graphics::dark_parts_shading(app), crate::safe_graphics::material_finish(app), proj.cam.up),
             moving,
-            motions: joint_motions::motions(app),
+            motions: {
+                let jm = joint_motions::motions(app);
+                if jm.key() != 0 { jm } else { crate::plugin_viewport::motions(app) }
+            },
             ground: joint_motions::ground(app),
         };
         match app.viewport.scene_slot() {
@@ -10898,6 +10913,7 @@ fn show_view(app: &mut SolveApp, ui: &mut egui::Ui) {
         preparing_note(app, &painter, rect);
     }
     app.viewport.backdrop = app.viewport.tile.map(|_| backdrop_from..ui.ctx().graphics_mut(|g| g.entry(layer).next_idx().0));
+    crate::plugin_viewport::paint_labels(app, &painter, &proj);
     // The notices and legends belong to the window, not to a view: a card leaves them to the focused one.
     let card = app.viewport.card;
     let notice = app.viewport.window.unwrap_or(rect);
@@ -14150,6 +14166,7 @@ pub(crate) fn show_host_controls(app: &mut SolveApp, ui: &mut egui::Ui, rect: Re
         }
     }
     crate::navigation_bar_view::show(app, ui, rect);
+    crate::plugin_viewport::show_timeline_bar(app, ui.ctx(), rect);
 }
 
 /// Controls inside a tiled card, acting on the view the app is standing in for.
@@ -18454,6 +18471,7 @@ mod tests {
                     pv_key: 0,
                     pv_slot: none(),
                     pv_hide: false,
+                    plugin: None,
                     preview_bounds: None,
                     view_proj: proj.vp.to_f32(),
                     turned_depth: Some(proj.vp.turned_depth_f32()),

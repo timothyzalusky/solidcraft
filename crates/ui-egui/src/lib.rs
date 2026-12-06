@@ -338,6 +338,7 @@ mod plugin_themes_tests;
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) mod plugin_tint;
 pub(crate) mod plugin_updates;
+pub(crate) mod plugin_viewport;
 pub(crate) mod plugin_workspaces;
 pub(crate) mod plugins;
 pub mod point_clouds;
@@ -936,6 +937,8 @@ pub struct SolveApp {
     pub(crate) plugin_install: plugin_install::State,
     /// Plugin updates found at start, and the one being downloaded or reviewed.
     pub(crate) plugin_updates: plugin_updates::State,
+    /// Native 60 FPS plugin viewport overlay playback and lockstep motion-study cache (`viewport@0.1`).
+    pub(crate) plugin_viewport: plugin_viewport::State,
     /// A Workshop link being looked up, downloaded or asked about (`workshop`).
     pub(crate) workshop: workshop::State,
     /// What an importer plugin could not carry over from the file it just opened.
@@ -1449,6 +1452,7 @@ impl SolveApp {
             easyprint: Default::default(),
             plugin_install: Default::default(),
             plugin_updates: Default::default(),
+            plugin_viewport: Default::default(),
             workshop: Default::default(),
             import_report: None,
             saving: None,
@@ -5554,6 +5558,7 @@ impl SolveApp {
         #[cfg(feature = "usage-stats")]
         usage_stats::tick(self, ctx);
         plugin_updates::tick(self, ctx);
+        plugin_viewport::tick(self, ctx);
         workshop::tick(self, ctx);
         if fresh_input && self.issue_report.draft.is_none() && self.file_picker.is_none() {
             // Files dropped on the theme Import tile are themes (#8226).

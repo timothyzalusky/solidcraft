@@ -24,6 +24,7 @@ pub mod concurrent;
 mod device_lost;
 mod environment;
 pub mod pbr;
+pub mod plugin_tube;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod select;
 #[cfg(test)]

@@ -483,6 +483,7 @@ mod tests {
             pv_key: 0,
             pv_slot: empty(),
             pv_hide: false,
+            plugin: None,
             preview_bounds: None,
             view_proj: Camera::default().view_proj(1.0, 10.0).to_f32(),
             turned_depth: None,
